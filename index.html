@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Quiz Master</title>
+
+  <style>
+    :root {
+      --bg: #f5f5f5;
+      --text: #111;
+      --card: #ffffff;
+      --primary: #6366f1;
+      --correct: #22c55e;
+      --wrong: #ef4444;
+    }
+
+    body.dark {
+      --bg: #0f172a;
+      --text: #e5e7eb;
+      --card: #020617;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      transition: 0.3s;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 500px;
+      padding: 20px;
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+      animation: fade 0.4s;
+    }
+
+    @keyframes fade {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 10px;
+      border: none;
+      border-radius: 8px;
+      background: var(--primary);
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      opacity: 0.85;
+      transform: scale(1.02);
+    }
+
+    .options button {
+      background: #334155;
+    }
+
+    .options button.correct {
+      background: var(--correct);
+    }
+
+    .options button.wrong {
+      background: var(--wrong);
+    }
+
+    .progress {
+      height: 8px;
+      background: #334155;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 15px;
+    }
+
+    .progress div {
+      height: 100%;
+      background: var(--primary);
+      width: 0%;
+      transition: 0.3s;
+    }
+
+    .toggle {
+      text-align: center;
+      margin-bottom: 10px;
+      cursor: pointer;
+      font-size: 14px;
+      opacity: 0.7;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <div class="toggle" onclick="toggleDark()">🌙 Alternar tema</div>
+    <div id="app"></div>
+  </div>
+
+  <script>
+    const app = document.getElementById("app");
+
+    let currentQuiz = [];
+    let currentQuestion = 0;
+    let score = 0;
+
+    const quizzes = {
+      "Conhecimentos Gerais": [
+        { q: "Qual é o maior planeta do sistema solar?", o: ["Terra","Marte","Júpiter","Vênus"], a: 2 },
+        { q: "Quantos continentes existem?", o: ["5","6","7","8"], a: 2 },
+        { q: "Qual animal é conhecido como rei da selva?", o: ["Tigre","Leão","Elefante","Lobo"], a: 1 }
+      ],
+      "Matemática": [
+        { q: "Quanto é 7 x 8?", o: ["54","56","64","58"], a: 1 },
+        { q: "Raiz quadrada de 81?", o: ["7","8","9","10"], a: 2 }
+      ],
+      "História": [
+        { q: "Quem descobriu o Brasil?", o: ["Dom Pedro","Cabral","Napoleão","Colombo"], a: 1 }
+      ],
+      "Geografia": [
+        { q: "Capital do Brasil?", o: ["Rio","Brasília","SP","BH"], a: 1 }
+      ],
+      "Ciências": [
+        { q: "Qual órgão bombeia o sangue?", o: ["Pulmão","Cérebro","Coração","Rim"], a: 2 }
+      ],
+      "Tecnologia": [
+        { q: "O que é HTML?", o: ["Linguagem","Banco","Sistema","Jogo"], a: 0 }
+      ],
+      "Cultura Pop": [
+        { q: "Qual herói usa um escudo?", o: ["Thor","Homem-Aranha","Batman","Capitão América"], a: 3 }
+      ]
+    };
+
+    function home() {
+      app.innerHTML = `
+        <div class="card">
+          <h1>🧠 Quiz Master</h1>
+          <p>Teste seus conhecimentos e veja se seu cérebro tá em dia.</p>
+          ${Object.keys(quizzes).map(cat =>
+            `<button onclick="startQuiz('${cat}')">${cat}</button>`
+          ).join("")}
+        </div>
+      `;
+    }
+
+    function startQuiz(category) {
+      currentQuiz = quizzes[category];
+      currentQuestion = 0;
+      score = 0;
+      showQuestion();
+    }
+
+    function showQuestion() {
+      const q = currentQuiz[currentQuestion];
+      app.innerHTML = `
+        <div class="card">
+          <div class="progress">
+            <div style="width:${(currentQuestion/currentQuiz.length)*100}%"></div>
+          </div>
+          <h3>${q.q}</h3>
+          <div class="options">
+            ${q.o.map((opt, i) =>
+              `<button onclick="check(${i})">${opt}</button>`
+            ).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function check(index) {
+      const buttons = document.querySelectorAll(".options button");
+      buttons.forEach(btn => btn.disabled = true);
+
+      if (index === currentQuiz[currentQuestion].a) {
+        buttons[index].classList.add("correct");
+        score++;
+      } else {
+        buttons[index].classList.add("wrong");
+        buttons[currentQuiz[currentQuestion].a].classList.add("correct");
+      }
+
+      setTimeout(() => {
+        currentQuestion++;
+        currentQuestion < currentQuiz.length ? showQuestion() : result();
+      }, 1000);
+    }
+
+    function result() {
+      const msg =
+        score === currentQuiz.length ? "Gênio absoluto 🧠🔥" :
+        score >= currentQuiz.length / 2 ? "Mandou bem 👍" :
+        "Precisa estudar um pouco 😅";
+
+      app.innerHTML = `
+        <div class="card">
+          <h2>Resultado</h2>
+          <p>Pontuação: ${score}/${currentQuiz.length}</p>
+          <p>${msg}</p>
+          <button onclick="home()">Voltar ao menu</button>
+        </div>
+      `;
+    }
+
+    function toggleDark() {
+      document.body.classList.toggle("dark");
+    }
+
+    home();
+  </script>
+</body>
+</html>
